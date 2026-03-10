@@ -1,0 +1,41 @@
+package:
+  name: conda-rattler-lockfile
+  {% if GIT_DESCRIBE_TAG is defined and GIT_BUILD_STR is defined %}
+  version: {{ GIT_DESCRIBE_TAG }}+{{ GIT_BUILD_STR }}
+  {% else %}
+  version: 0.0.0dev0
+  {% endif %}
+
+source:
+  # git_url only captures committed code
+  git_url: ../
+
+build:
+  number: 0
+  noarch: python
+  script:
+    - {{ PYTHON }} -m pip install . --no-deps --no-build-isolation -vv
+
+requirements:
+  host:
+    - python 3.10
+    - pip
+    - hatchling >=1.12.2
+    - hatch-vcs >=0.2.0
+  run:
+    - python >=3.10
+    - conda >=25.9.0
+    - py-rattler
+
+test:
+  requires:
+    - python 3.10
+  imports:
+    - conda_rattler_lockfile
+
+about:
+  home: https://github.com/soapy1/conda-rattler-lockfile
+  license: BSD-3-Clause
+  license_file: LICENSE
+  summary: Activate conda environments in new shell processes
+  dev_url: https://github.com/soapy1/conda-rattler-lockfile
