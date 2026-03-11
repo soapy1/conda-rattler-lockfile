@@ -1,22 +1,29 @@
-from __future__ import annotations
-
-from pathlib import Path
-from typing import TYPE_CHECKING
+import os
+import tempfile
+from functools import lru_cache
 
 from conda.models.environment import Environment
-from conda.plugins.types import EnvironmentSpecBase
-
-if TYPE_CHECKING:
-    from conda.common.path import PathType
+from rattler.lock import LockFile
 
 
-class RattlerLock(EnvironmentSpecBase):
-    def __init__(self, path: PathType):
-        self.path = Path(path).resolve()
+@lru_cache(maxsize=128)
+def load_lockfile(data: str) -> LockFile:
+    _, path = tempfile.mkstemp()
+    with open(path, "w") as f:
+        f.write(data)
+    try:
+        lockfile = LockFile.from_path(path)
+    finally:
+        os.remove(path)
+    return lockfile
 
-    def can_handle(self) -> bool:
-        return False
 
-    @property
-    def env(self) -> Environment:
-        return None
+def validate(data: str) -> bool:
+    if load_lockfile(data):
+        return True
+    return False
+
+
+def env(data: str) -> Environment:
+    lockfile = load_lockfile(data)
+    return None
