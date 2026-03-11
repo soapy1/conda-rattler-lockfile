@@ -1,8 +1,13 @@
+import json
 import os
 import tempfile
 from functools import lru_cache
 
-from conda.models.environment import Environment
+from conda.base.context import context
+from conda.models.channel import Channel
+from conda.models.environment import Environment, EnvironmentConfig
+from conda.models.records import PackageRecord
+from rattler import CondaLockedBinaryPackage, Platform, PypiLockedPackage
 from rattler.lock import LockFile
 
 
@@ -26,4 +31,32 @@ def validate(data: str) -> bool:
 
 def env(data: str) -> Environment:
     lockfile = load_lockfile(data)
-    return None
+    default_env = lockfile.default_environment()
+
+    platform = context.subdir
+
+    channels = default_env.channels()
+    config = EnvironmentConfig(
+        channels=tuple(Channel(str(channel)).canonical_name for channel in channels),
+    )
+    pypi_packages = []
+    explicit_packages = []
+    packages = default_env.packages(Platform(platform))
+    for pkg in packages:
+        if isinstance(pkg, CondaLockedBinaryPackage):
+            package_record_json = pkg.package_record.to_json()
+            package_record = PackageRecord.from_objects(
+                {"url": pkg.location, **json.loads(package_record_json)}
+            )
+            explicit_packages.append(package_record)
+        elif isinstance(pkg, PypiLockedPackage):
+            # TODO: what to do if the package is a local filepath
+            pypi_packages.append(pkg.location)
+
+    return Environment(
+        config=config,
+        prefix=context.target_prefix,
+        platform=platform,
+        explicit_packages=explicit_packages,
+        external_packages={"pip": pypi_packages},
+    )
