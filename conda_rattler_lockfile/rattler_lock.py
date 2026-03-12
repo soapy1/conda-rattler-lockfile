@@ -58,5 +58,8 @@ def env(data: str) -> Environment:
         prefix=context.target_prefix,
         platform=platform,
         explicit_packages=explicit_packages,
-        external_packages={"pip": pypi_packages},
+        # swallow external pypi packages for now.
+        # conda does not know how to install them if pip
+        # is not in the environment.
+        # external_packages={"pypi": pypi_packages},
     )
